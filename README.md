@@ -1,1 +1,22 @@
-# par-coeur
+# Par cœur
+
+Appli (PWA) pour apprendre ses fiches d'oral de français. Aucun serveur, aucun compte : la progression reste sur le téléphone.
+
+## Mettre en ligne
+1. Créer un dépôt **public** et y envoyer tout le contenu de ce dossier, y compris le dossier caché `.github`.
+2. Settings > Pages > Deploy from a branch > `main` / `root`.
+3. Ouvrir l'adresse donnée par GitHub sur le téléphone, puis l'ajouter à l'écran d'accueil.
+
+## Activer les notifications
+1. Sur le téléphone, ouvrir l'appli depuis son icône : Réglages > Activer les notifications > Copier le code.
+2. Dans le dépôt : Settings > Secrets and variables > Actions > New repository secret. En créer deux :
+   - `ABONNEMENT` : le code copié sur le téléphone (un par ligne s'il y a plusieurs téléphones)
+   - `VAPID_PRIVEE` : le contenu du fichier `cle-secrete-notifications.txt`, fourni à part
+3. Tester : onglet Actions > Rappels > Run workflow.
+
+Ne jamais mettre ces deux valeurs dans les fichiers du dépôt.
+Horaires et date de fin : `.github/workflows/rappels.yml` (heures en UTC, donc 1 h de moins qu'en France l'hiver).
+
+## Ajouter une fiche
+Tout le contenu est dans `data.js`. La date de l'oral et le nombre total de textes prévus sont dans `config.js`. Changer ensuite `par-coeur-1` en `par-coeur-2` au début de `sw.js`.
+Ajouter les nouvelles fiches à la fin, sans changer l'ordre des autres, pour garder la progression.

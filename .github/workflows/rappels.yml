@@ -1,0 +1,33 @@
+# Envoie deux notifications par jour : 17 h 37 et 20 h 07 (heure d'hiver française).
+# GitHub peut avoir quelques minutes de retard.
+name: Rappels
+on:
+  schedule:
+    - cron: '37 16 * * *'
+    - cron: '7 19 * * *'
+  workflow_dispatch:
+permissions: {}
+env:
+  FIN: '2027-01-31' # plus aucun rappel après cette date
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          if [[ "$(date +%F)" > "$FIN" ]]; then echo "Rappels terminés"; exit 0; fi
+          npm init -y >/dev/null && npm install --silent web-push@3.6.7
+          node - <<'JS'
+          const w = require('web-push');
+          const { VAPID_PRIVEE, VAPID_PUBLIQUE, ABONNEMENT, CONTACT } = process.env;
+          if (!VAPID_PRIVEE || !ABONNEMENT) { console.log('Secrets manquants'); process.exit(1); }
+          w.setVapidDetails(CONTACT, VAPID_PUBLIQUE, VAPID_PRIVEE);
+          // Un abonnement par ligne si plusieurs téléphones.
+          const subs = ABONNEMENT.split('\n').map(s => s.trim()).filter(Boolean).map(s => JSON.parse(s));
+          Promise.allSettled(subs.map(s => w.sendNotification(s, 'seance', { TTL: 7200, urgency: 'high' })))
+            .then(r => { r.forEach((x, i) => console.log('Téléphone', i + 1, x.status, x.reason ? x.reason.statusCode : '')); if (r.some(x => x.status === 'rejected')) process.exit(1); });
+          JS
+        env:
+          VAPID_PRIVEE: ${{ secrets.VAPID_PRIVEE }}
+          ABONNEMENT: ${{ secrets.ABONNEMENT }}
+          VAPID_PUBLIQUE: BF4XyQLV5i_CQe5brNluoKyL6WbJTsoAfWArgAMD4Q1EBTSOJ46qF9F7UX-BXdzPkKpIgDUIhC8UVSElRB8GHiQ
+          CONTACT: https://github.com/${{ github.repository }}
