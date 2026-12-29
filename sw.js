@@ -1,8 +1,12 @@
-const C='par-coeur-2',FILES=['./','index.html','app.js','data.js','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='par-coeur-3',FILES=['./','index.html','app.js','data.js','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='etat').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='etat'&&x!=='audio').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Réponse immédiate depuis le cache, mise à jour en arrière-plan.
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin&&!/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return;
+// Audio : servi depuis le téléphone, avec les morceaux (Range) demandés par le lecteur.
+async function son(q){const r=await(await caches.open('audio')).match(q.url);if(!r)return fetch(q);const g=/bytes=(\d*)-(\d*)/.exec(q.headers.get('range')||'');if(!g)return r;
+ const b=await r.blob(),n=b.size,d=g[1]?+g[1]:n-+g[2],f=g[1]&&g[2]?Math.min(+g[2],n-1):n-1;if(d>=n)return new Response('',{status:416,headers:{'Content-Range':'bytes */'+n}});
+ return new Response(b.slice(d,f+1,'audio/mpeg'),{status:206,headers:{'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Content-Length':f-d+1,'Content-Range':`bytes ${d}-${f}/${n}`}})}
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method==='GET'&&u.origin===location.origin&&u.pathname.includes('/audio/')){e.respondWith(son(e.request));return}if(e.request.method!=='GET'||u.origin!==location.origin&&!/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return;
  e.respondWith(caches.open(C).then(async c=>{const r=await c.match(e.request,{ignoreSearch:u.origin===location.origin}),n=fetch(e.request).then(x=>{if(x.ok||x.type==='opaque')c.put(e.request,x.clone());return x});if(r){e.waitUntil(n.catch(()=>{}));return r}return n}))});
 const TXT=['12 minutes et c’est plié.','Même 5 minutes, ça compte.','Récite un bloc à voix haute.'];
 self.addEventListener('push',e=>e.waitUntil((async()=>{let body=TXT[Date.now()/36e5%TXT.length|0];

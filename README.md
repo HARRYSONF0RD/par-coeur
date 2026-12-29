@@ -20,3 +20,6 @@ Horaires et date de fin : `.github/workflows/rappels.yml` (heures en UTC, donc 1
 ## Ajouter une fiche
 Tout le contenu est dans `data.js`. La date de l'oral et le nombre total de textes prévus sont dans `config.js`. Augmenter ensuite le numéro de `par-coeur-2` au début de `sw.js`.
 Ajouter les nouvelles fiches à la fin, sans changer l'ordre des autres, pour garder la progression.
+
+## Audios
+Voix de synthèse Piper, voix française « siwis » (données SIWIS, licence CC BY 4.0). Pour une nouvelle fiche, ajouter le mp3 dans `audio/` et son nom dans `config.js`.

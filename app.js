@@ -36,14 +36,37 @@ function poser(){const z=$('inst');if(!z)return;z.innerHTML=posee()||window.self
 /* ---------- voix ---------- */
 let tok=0;
 const hush=()=>{tok++;try{speechSynthesis.cancel()}catch(e){}};
-function say(t,done){hush();if(!('speechSynthesis'in window))return done&&done();const me=tok,q=sents(t),v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));
+function say(t,done){hush();au.pause();if(!('speechSynthesis'in window))return done&&done();const me=tok,q=sents(t),v=speechSynthesis.getVoices().find(v=>/^fr/i.test(v.lang));
  const nx=()=>{if(me!==tok)return;const s=q.shift();if(!s)return done&&done();const u=new SpeechSynthesisUtterance(s);u.lang='fr-FR';u.rate=.95;if(v)u.voice=v;u.onend=nx;u.onerror=()=>{if(me===tok&&done)done()};speechSynthesis.speak(u)};nx()}
+
+/* ---------- écoute du soir ---------- */
+// Un seul lecteur pour toute l'appli : il continue écran éteint et d'une page à l'autre.
+const A=window.AUDIO||[],au=new Audio();au.preload='none';let piste=-1,suite=false;
+const mmss=x=>{x=Math.max(0,x|0);return(x/60|0)+':'+String(x%60).padStart(2,'0')};
+function jouer(i){if(!A[i])return;hush();if(i!==piste){piste=i;au.src=A[i]}au.play().catch(()=>{const e=$('ae');if(e)e.textContent='Lecture impossible. Vérifie le réseau, puis réessaie.'});
+ if('mediaSession'in navigator){const m=navigator.mediaSession,u=n=>new URL('icon-'+n+'.png',location.href).href;m.metadata=new MediaMetadata({title:`${i+1}. ${F[i].n}`,artist:F[i].a,album:'Par cœur',artwork:[192,512].map(n=>({src:u(n),sizes:n+'x'+n,type:'image/png'}))});
+  const h={play:()=>au.play(),pause:()=>au.pause(),seekbackward:()=>saut(-15),seekforward:()=>saut(15),previoustrack:()=>choisir(piste-1),nexttrack:()=>choisir(piste+1),seekto:e=>{au.currentTime=e.seekTime}};for(const k in h)try{m.setActionHandler(k,h[k])}catch(e){}}}
+// Avant la première on va à la dernière, après la dernière on revient à la première.
+let tour=0;const choisir=i=>{tour=0;jouer((i+A.length)%A.length)};
+const saut=n=>{au.currentTime=Math.min(au.duration||0,Math.max(0,au.currentTime+n))};
+function maj(){if('mediaSession'in navigator){navigator.mediaSession.playbackState=au.paused?'paused':'playing';if(au.duration)try{navigator.mediaSession.setPositionState({duration:au.duration,position:Math.min(au.currentTime,au.duration),playbackRate:1})}catch(e){}}
+ if(!$('pist'))return;[...$('pist').children].forEach((x,i)=>x.classList.toggle('good',i===piste));$('lec').hidden=piste<0;if(piste<0)return;$('pp').textContent=au.paused?'Lire':'Pause';$('tps').textContent=mmss(au.currentTime)+(au.duration?' / '+mmss(au.duration):'');if(document.activeElement!==$('pos'))$('pos').value=au.duration?au.currentTime/au.duration*1000:0}
+for(const e of['play','pause','timeupdate','loadedmetadata'])au.addEventListener(e,maj);
+au.addEventListener('ended',()=>{P.days[day()]=(P.days[day()]||0)+1;save();if(suite&&++tour<A.length)jouer((piste+1)%A.length);else{tour=0;maj()}});
+async function garder(){if(!('caches'in window)||window.self!==window.top)return;const e=()=>$('ah');try{const c=await caches.open('audio');for(const [n,u] of A.entries())if(!await c.match(u)){if(e())e().textContent=`Téléchargement pour écouter sans réseau : ${n+1}/${A.length}…`;const x=await fetch(u);if(!x.ok)throw 0;await c.put(u,x)}if(e())e().textContent='Audios enregistrés : ils marchent sans réseau.'}catch(x){if(e())e().textContent='Audios pas encore enregistrés : il faut du réseau pour l’instant.'}}
+function soir(){const vus=F.map((_,i)=>i).filter(i=>F[i].b.some((_,j)=>lv(i+'-'+j))),con=vus.length?vus[vus.length-1]:0;
+ app.innerHTML=`<main>${bar()}<h1>Écoute du soir</h1><p class="soft" style="margin-top:8px">Lance un texte, verrouille le téléphone et écoute dans le lit. La lecture continue écran éteint et s’arrête toute seule à la fin.</p>
+ <div class="pz" id="pist">${F.map((f,i)=>A[i]?`<button data-i="${i}"><b>${i+1}. ${esc(f.n)}</b><br><span class="soft">${esc(f.a)}${i===con?', conseillé ce soir':''}</span></button>`:'').join('')}</div>
+ <section id="lec" hidden><input type="range" id="pos" min="0" max="1000" value="0" aria-label="Position"><p id="tps" style="text-align:center"></p><div class="row"><button class="alt" id="pv">Précédent</button><button class="alt" id="sv">Suivant</button></div><div class="row"><button class="alt" id="m15">− 15 s</button><button class="go" id="pp">Lire</button><button class="alt" id="p15">+ 15 s</button></div></section>
+ <button class="alt" id="su" style="margin-top:16px"></button><p class="soft" id="ae"></p><p class="soft" id="ah" style="margin-top:12px"></p><div class="gap"></div></main>`;
+ back('');const t=()=>{$('su').textContent=suite?'À la fin : texte suivant, un tour complet':'À la fin : arrêt'};t();$('su').onclick=()=>{suite=!suite;t()};
+ $('pist').onclick=e=>{const x=e.target.closest('button');if(!x)return;const i=+x.dataset.i;i===piste&&!au.paused?au.pause():i===piste?jouer(i):choisir(i)};$('pp').onclick=()=>au.paused?jouer(piste):au.pause();$('pv').onclick=()=>choisir(piste-1);$('sv').onclick=()=>choisir(piste+1);$('m15').onclick=()=>saut(-15);$('p15').onclick=()=>saut(15);$('pos').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};$('pos').onchange=e=>e.target.blur();maj();garder()}
 
 /* ---------- navigation ---------- */
 let S=null,stop=null;
 const go=h=>{if(location.hash==='#'+h)route();else location.hash=h};
 function route(){hush();if(stop){stop();stop=null}scrollTo(0,0);const h=location.hash.slice(1);
- if(h==='seance'&&S)return card();if(h==='reglages')return settings();
+ if(h==='seance'&&S)return card();if(h==='reglages')return settings();if(h==='soir'&&A.length)return soir();
  let m=h.match(/^fiche-(\d)$/);if(m&&F[m[1]-1])return fiche(m[1]-1);
  m=h.match(/^bloc-(\d+-\d+)$/);if(m&&B(m[1]))return bloc(m[1]);
  m=h.match(/^oral-(\d)$/);if(m&&F[m[1]-1])return oral(m[1]-1);
@@ -60,8 +83,8 @@ function home(){const q=quota(),r=due().length,su=ALL.filter(b=>lv(b.id)>=3).len
  <main><div id="inst"></div>${F.map((f,i)=>`<button class="f" data-f="${i+1}"><span><b>${i+1}. ${esc(f.n)}</b><span class="soft">${i===ac?'à voir avant le '+joli(fin_(i)):esc(f.a)}</span></span><div class="cells">${f.b.map((_,j)=>`<i class="v${lv(i+'-'+j)}"></i>`).join('')}</div></button>`).join('')}
 ${N>F.length?`<p class="soft" style="padding-top:14px">${N-F.length} texte${N-F.length>1?'s':''} à venir, déjà prévu${N-F.length>1?'s':''} dans le programme.</p>`:''}
  <div class="key"><span><i></i>pas vu</span><span><i class="v1"></i>vu</span><span><i class="v2"></i>en mémoire</span><span><i class="v3"></i>su</span><span><i class="v4"></i>solide</span></div>
- <button class="alt" id="gr" style="margin-bottom:10px">Séance exceptionnelle de 30 min</button><button class="alt" id="set">Rappels et date de l’oral</button><div class="gap"></div></main>`;
- poser();$('go').onclick=()=>start(12);$('gr').onclick=()=>start(30);$('set').onclick=()=>go('reglages');app.querySelectorAll('.f').forEach(e=>e.onclick=()=>go('fiche-'+e.dataset.f))}
+ ${A.length?'<button class="alt" id="so" style="margin-bottom:10px">Écoute du soir</button>':''}<button class="alt" id="gr" style="margin-bottom:10px">Séance exceptionnelle de 30 min</button><button class="alt" id="set">Rappels et date de l’oral</button><div class="gap"></div></main>`;
+ poser();if($('so'))$('so').onclick=()=>go('soir');$('go').onclick=()=>start(12);$('gr').onclick=()=>start(30);$('set').onclick=()=>go('reglages');app.querySelectorAll('.f').forEach(e=>e.onclick=()=>go('fiche-'+e.dataset.f))}
 
 function fiche(i){const f=F[i];let s='';
  app.innerHTML=`<main>${bar()}<h1>${esc(f.n)}</h1><p class="soft">${esc(f.a)}, ${esc(f.o)}</p>
@@ -77,7 +100,7 @@ function bloc(id){const b=B(id),n=['Pas encore vu','Vu','En mémoire','Su','Soli
  app.querySelectorAll('[data-k]').forEach(e=>e.onclick=()=>{S={q:[{k:e.dataset.k,id,fin:e.dataset.k==='reciter'||e.dataset.k==='init'&&lv(id)<2}],n:0,ok:0,tot:0,ret:'bloc-'+id};S.len=1;go('seance')})}
 
 /* ---------- séance ---------- */
-function start(mn){const gros=mn>12,ns=P.se[day()]||0,q=quota(),c=[],x=Math.max(0,q.but-q.vu),d=due().slice(0,gros?12:x?5:11);
+function start(mn){au.pause();const gros=mn>12,ns=P.se[day()]||0,q=quota(),c=[],x=Math.max(0,q.but-q.vu),d=due().slice(0,gros?12:x?5:11);
  // Environ 1 min par révision et 2 min 30 par nouveau bloc.
  const place=Math.floor((mn-d.length*.8-.5)/2.7),neufs=ALL.filter(b=>!lv(b.id)).slice(0,Math.max(0,Math.min(gros?7:ns<1?Math.ceil(x/2):x,place)));
  const rev=d.map(b=>({k:lv(b.id)<2?'init':'reciter',id:b.id,fin:1}));
@@ -129,7 +152,7 @@ reciter(m,c,b,head){const cles=[...b.t.matchAll(/\*\*(.+?)\*\*/g)].map(x=>x[1]),
   rec.onresult=e=>{let f='',l='';for(const x of e.results)(x.isFinal?f+=' '+x[0].transcript:l+=' '+x[0].transcript);live=f+l;$('st')&&($('st').textContent='… '+live.slice(-70))};
   rec.onerror=e=>{if(e.error==='no-speech')return;off();if($('st')){$('st').textContent='Le micro n’est pas disponible ici. Récite, puis touche le bouton du bas.';$('mic').hidden=true}};
   rec.onend=()=>{txt.push(live);live='';if(on)try{run()}catch(e){}};rec.start()};
- $('mic').onclick=()=>{if(!on){on=true;$('mic').textContent='J’ai fini';$('mic').classList.add('on');$('st').textContent='Je t’écoute…';try{run()}catch(e){off()}}
+ $('mic').onclick=()=>{if(!on){on=true;au.pause();$('mic').textContent='J’ai fini';$('mic').classList.add('on');$('st').textContent='Je t’écoute…';try{run()}catch(e){off()}}
   else{on=false;const x=$('mic');x.disabled=true;x.textContent='…';let done=false;const f=()=>{if(done)return;done=true;stop=null;if($('mic')===x)compare(m,b,txt.join(' ')+' '+live)};rec.onend=()=>setTimeout(f,50);try{rec.stop()}catch(e){f()}setTimeout(f,2500)}}},
 quiz(m,c,b,head){const f=F[c.i],q=f.q[c.x],alt=shuf([...new Set(f.q.map(x=>x[1]))].filter(x=>x!==q[1])).slice(0,3);
  m.innerHTML=head('Quel procédé ?',`Fiche ${c.i+1}, ${esc(f.n)}`)+`<p class="txt">${esc(q[0])}</p><div class="pz" id="z">${shuf([q[1],...alt]).map(x=>`<button>${esc(x)}</button>`).join('')}</div>`;choix(m,q[1],`Effet : ${q[2]}.`)},
@@ -181,5 +204,5 @@ function settings(){const pushOk='serviceWorker'in navigator&&'PushManager'in wi
 
 if(window.self===window.top&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker?.register('sw.js').catch(()=>{});
 navigator.storage?.persist?.().catch(()=>{});save();route();
-window.__t={sents,toks,ALL,ics,get S(){return S},get P(){return P}};
+window.__t={au,choisir,get piste(){return piste},sents,toks,ALL,ics,get S(){return S},get P(){return P}};
 }
