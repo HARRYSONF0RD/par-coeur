@@ -24,6 +24,15 @@ function save(){try{localStorage.setItem(K,JSON.stringify(P))}catch(e){}
  // Résumé lu par le service worker pour écrire une notification utile.
  const q=quota();if('caches'in window)try{caches.open('etat').then(c=>c.put('etat',new Response(JSON.stringify({dus:Object.values(P.b).map(x=>x.d),neufs:Math.max(0,q.but-q.vu),se:P.se[day()]||0,jour:day(),serie:streak()})))).catch(()=>{})}catch(e){}}
 
+/* ---------- installation ---------- */
+let inst=null;
+const posee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;poser()});
+addEventListener('appinstalled',()=>{inst=null;const z=$('inst');if(z)z.innerHTML='<p><b>Appli installée.</b> Ouvre-la maintenant depuis son icône.</p>'});
+function poser(){const z=$('inst');if(!z)return;z.innerHTML=posee()||window.self!==window.top?'':`<button class="go" id="ib">Installer l’appli</button><p class="soft" id="ia" hidden></p>`;
+ if($('ib'))$('ib').onclick=async()=>{if(inst){const e=inst;inst=null;e.prompt();await e.userChoice;return}
+  $('ia').hidden=false;$('ia').textContent=ios?'Sur iPhone : touche le bouton Partager de Safari, puis « Sur l’écran d’accueil ».':'Ouvre cette page dans Chrome, puis touche les trois points et « Ajouter à l’écran d’accueil ». Si l’appli est déjà installée, ouvre-la depuis son icône.'}}
+
 /* ---------- voix ---------- */
 let tok=0;
 const hush=()=>{tok++;try{speechSynthesis.cancel()}catch(e){}};
@@ -48,11 +57,11 @@ function home(){const q=quota(),r=due().length,su=ALL.filter(b=>lv(b.id)>=3).len
  <div class="stat"><p><b>${su}/${ALL.length}</b>blocs sus</p><p><b>${Math.max(0,jours(day(),P.oral))} j</b>avant l’oral</p><p><b>${streak()}</b>jour${streak()>1?'s':''} d’affilée</p></div>
  <button class="go" id="go">${ns<2?`Séance ${ns+1} sur 2`:'Séance bonus'}</button>
  <p style="margin-top:12px">${ns>1?'Tes deux séances du jour sont faites. ':'Environ 12 min. '}${r||t?`Il reste ${t} nouveau${t>1?'x':''} bloc${t>1?'s':''} et ${r} à réviser.`:'Rien d’urgent, juste de l’entraînement.'}</p></div></div>
- <main>${F.map((f,i)=>`<button class="f" data-f="${i+1}"><span><b>${i+1}. ${esc(f.n)}</b><span class="soft">${i===ac?'à voir avant le '+joli(fin_(i)):esc(f.a)}</span></span><div class="cells">${f.b.map((_,j)=>`<i class="v${lv(i+'-'+j)}"></i>`).join('')}</div></button>`).join('')}
+ <main><div id="inst"></div>${F.map((f,i)=>`<button class="f" data-f="${i+1}"><span><b>${i+1}. ${esc(f.n)}</b><span class="soft">${i===ac?'à voir avant le '+joli(fin_(i)):esc(f.a)}</span></span><div class="cells">${f.b.map((_,j)=>`<i class="v${lv(i+'-'+j)}"></i>`).join('')}</div></button>`).join('')}
 ${N>F.length?`<p class="soft" style="padding-top:14px">${N-F.length} texte${N-F.length>1?'s':''} à venir, déjà prévu${N-F.length>1?'s':''} dans le programme.</p>`:''}
  <div class="key"><span><i></i>pas vu</span><span><i class="v1"></i>vu</span><span><i class="v2"></i>en mémoire</span><span><i class="v3"></i>su</span><span><i class="v4"></i>solide</span></div>
  <button class="alt" id="gr" style="margin-bottom:10px">Séance exceptionnelle de 30 min</button><button class="alt" id="set">Rappels et date de l’oral</button><div class="gap"></div></main>`;
- $('go').onclick=()=>start(12);$('gr').onclick=()=>start(30);$('set').onclick=()=>go('reglages');app.querySelectorAll('.f').forEach(e=>e.onclick=()=>go('fiche-'+e.dataset.f))}
+ poser();$('go').onclick=()=>start(12);$('gr').onclick=()=>start(30);$('set').onclick=()=>go('reglages');app.querySelectorAll('.f').forEach(e=>e.onclick=()=>go('fiche-'+e.dataset.f))}
 
 function fiche(i){const f=F[i];let s='';
  app.innerHTML=`<main>${bar()}<h1>${esc(f.n)}</h1><p class="soft">${esc(f.a)}, ${esc(f.o)}</p>

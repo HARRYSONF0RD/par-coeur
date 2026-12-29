@@ -1,4 +1,4 @@
-const C='par-coeur-1',FILES=['./','index.html','app.js','data.js','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='par-coeur-2',FILES=['./','index.html','app.js','data.js','config.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='etat').map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // Réponse immédiate depuis le cache, mise à jour en arrière-plan.
