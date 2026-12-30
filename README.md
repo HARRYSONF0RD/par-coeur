@@ -22,4 +22,4 @@ Tout le contenu est dans `data.js`. La date de l'oral et le nombre total de text
 Ajouter les nouvelles fiches à la fin, sans changer l'ordre des autres, pour garder la progression.
 
 ## Audios
-Voix de synthèse Piper, voix françaises « siwis » (données SIWIS, licence CC BY 4.0) et « pierre » (données UPMC, licence CC BY-SA 4.0). Les podcasts sont écrits par IA à partir des corrections du prof. Pour une nouvelle fiche, ajouter les mp3 dans `audio/` et leurs noms dans `config.js`.
+Voix de synthèse Supertonic 3 (Supertone). Les podcasts sont écrits par IA à partir des corrections du prof. Pour une nouvelle fiche, ajouter les mp3 dans `audio/` et leurs noms dans `config.js`.
